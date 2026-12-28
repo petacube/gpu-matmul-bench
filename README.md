@@ -66,3 +66,7 @@ library path, e.g. `LIBRARY_PATH=/usr/local/cuda-12.6/lib64`.
 
 `max/matmul_maxport.rs` is a modified Rust port of code from [modular/modular](https://github.com/modular/modular),
 Copyright (c) 2026 Modular Inc., under Apache 2.0 with LLVM Exceptions (`max/LICENSE-APACHE-LLVM`).
+
+## License
+
+The code here is licensed under Apache 2.0 (`LICENSE`). `max/matmul_maxport.rs` keeps Modular's terms, described above.
