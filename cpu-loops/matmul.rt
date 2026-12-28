@@ -1,0 +1,72 @@
+#![dialect(Rust)]
+
+use std::hint::black_box;
+use std::time::Instant;
+
+fn init(n: usize) -> (Vec<f64>, Vec<f64>) {
+    let mut a = vec![0.0; n * n];
+    let mut b = vec![0.0; n * n];
+    for i in 0..n {
+        for j in 0..n {
+            a[i * n + j] = ((i * 7 + j * 3) % 10) as f64 / 10.0;
+            b[i * n + j] = ((i * 5 + j * 11) % 10) as f64 / 10.0;
+        }
+    }
+    (a, b)
+}
+
+fn ijk(a: &[f64], b: &[f64], c: &mut [f64], n: usize) {
+    for i in 0..n {
+        for j in 0..n {
+            let mut s = 0.0;
+            for k in 0..n {
+                s += a[i * n + k] * b[k * n + j];
+            }
+            c[i * n + j] = s;
+        }
+    }
+}
+
+fn ikj(a: &[f64], b: &[f64], c: &mut [f64], n: usize) {
+    for x in 0..n * n {
+        c[x] = 0.0;
+    }
+    for i in 0..n {
+        for k in 0..n {
+            let aik = a[i * n + k];
+            for j in 0..n {
+                c[i * n + j] += aik * b[k * n + j];
+            }
+        }
+    }
+}
+
+fn bench(name: &str, f: fn(&[f64], &[f64], &mut [f64], usize), a: &[f64], b: &[f64], n: usize, reps: usize) {
+    let mut c = vec![0.0; n * n];
+    let mut best = f64::MAX;
+    for _ in 0..reps {
+        let t = Instant::now();
+        f(black_box(a), black_box(b), black_box(&mut c), n);
+        let dt = t.elapsed().as_secs_f64();
+        if dt < best {
+            best = dt;
+        }
+    }
+    let mut sum = 0.0;
+    for x in 0..n * n {
+        sum += c[x];
+    }
+    let gflops = 2.0 * (n as f64) * (n as f64) * (n as f64) / best / 1e9;
+    println!("rattle {name:<5} n={n} best={best:.4}s {gflops:.2} GFLOP/s checksum={sum:.6}");
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let n: usize = if args.len() > 1 { args[1].parse().unwrap() } else { 1024 };
+    let reps: usize = if args.len() > 2 { args[2].parse().unwrap() } else { 5 };
+    let (a, b) = init(n);
+    if args.len() <= 3 {
+        bench("ijk", ijk, &a, &b, n, reps);
+    }
+    bench("ikj", ikj, &a, &b, n, reps);
+}
