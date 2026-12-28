@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | cuBLAS (cudarc) | 2355 | 2615 | 1432 | 1199 |
 | JAX | 1559 | 1943 | 2386 | 2016 |
-| MAX (Mojo), two runs at 1024/2048 | 1500-1907 | 1937-2513 | 1425 | 1212 |
+| MAX from Mojo (calls cuBLAS), two runs at 1024/2048 | 1500-1907 | 1937-2513 | 1425 | 1212 |
 | Register-blocked, cubecl | 1250 | 1435 | 1525 | 1538 |
 | Register-blocked, CUDA C with unrolled loads | 1095 | 1497 | 1570 | 1598 |
 | Register-blocked, Rust-CUDA | 798 | 1161 | 1214 | 1208 |
@@ -19,6 +19,9 @@
 | Naive, CUDA C | 220 | 288 | 286 | 275 |
 
 Best of 5 after a warm-up. Checksums agree across implementations at each size.
+
+The MAX and JAX rows time NVIDIA's libraries, not kernels written in Mojo or Python. On this card MAX's matmul takes its
+vendor BLAS fallback (`cublasGemmEx`), and JAX compiles to `__cublas$lt$matmul` (checked at 4096 and 8192).
 
 ## Why the original CUDA C kernel was slower than cubecl
 
@@ -44,10 +47,16 @@ Hand-written loops, f64, one core, seconds:
 | Program | 1024 | 4096 |
 |---|---|---|
 | Rust port of MAX's CPU matmul | 0.050 | 4.4 |
+| Rattle port of MAX's CPU matmul | 0.063 | 5.5 |
 | Rattle `ikj` | 0.241 | 30.0 |
 | Rust `ikj` | 0.230 | 31.2 |
 | Mojo `ikj` + SIMD | 0.319 | 32.7 |
 | Mojo `ikj` | 0.621 | 47.0 |
+
+The Rattle port was timed later, next to the Rust port, which took 0.047 s and 4.5 s in the same runs. Rattle has no
+`core::arch`, so the port uses `std::simd` and leaves out the prefetch hint; removing that hint from the Rust port cost it
+up to about 10%. The rest of the gap has not been investigated. The port is built with proofs off (`proved = False`), since
+its `unsafe` loads and stores have no written proofs.
 
 ## Layout and how to run
 
@@ -57,16 +66,24 @@ Hand-written loops, f64, one core, seconds:
 | `gpu-cudarc-variants` | original kernel with `__restrict__` / unrolled-load variants | same |
 | `gpu-cubecl` | cubecl 0.10.0 kernels | same |
 | `gpu-rust-cuda` | Rust-CUDA kernels (sizes fixed in `main.rs`) | inside `ghcr.io/rust-gpu/rust-cuda-ubuntu24-cuda12:main`: `cargo run --release` |
-| `max` | Mojo MAX GPU and CPU programs, Rust port of the CPU kernel | `pixi run mojo build matmul_gpu.mojo` |
+| `max` | Mojo MAX GPU and CPU programs, Rust and Rattle ports of the CPU kernel | `pixi run mojo build matmul_gpu.mojo` |
 | `python` | NumPy and JAX | `python bench.py jax cuda f32 1024,2048 5` |
 | `cpu-loops` | Rust, Mojo and Rattle loops (f64); `matmul.rt` needs a Rattle build | `./matmul 1024 5` |
 
 The block and tiled kernels need `n` to be a multiple of 128 and 32. The CUDA crates need `libcuda` and `libnvrtc` on the
 library path, e.g. `LIBRARY_PATH=/usr/local/cuda-12.6/lib64`.
 
-`max/matmul_maxport.rs` is a modified Rust port of code from [modular/modular](https://github.com/modular/modular),
+To build the Rattle port, copy it to `src/main.rt` of a package in the Rattle repo with this `BUILD.bazel`, then run
+`bazel build` on it:
+
+```
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+rattle_binary(name = "matmul", deps = ["//library/std"], o3 = True, proved = False)
+```
+
+`max/matmul_maxport.rs` and `max/matmul_maxport.rt` are modified Rust and Rattle ports of code from [modular/modular](https://github.com/modular/modular),
 Copyright (c) 2026 Modular Inc., under Apache 2.0 with LLVM Exceptions (`max/LICENSE-APACHE-LLVM`).
 
 ## License
 
-The code here is licensed under Apache 2.0 (`LICENSE`). `max/matmul_maxport.rs` keeps Modular's terms, described above.
+The code here is licensed under Apache 2.0 (`LICENSE`). The two `max/matmul_maxport` files keep Modular's terms, described above.
