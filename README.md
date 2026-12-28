@@ -64,4 +64,5 @@ Hand-written loops, f64, one core, seconds:
 The block and tiled kernels need `n` to be a multiple of 128 and 32. The CUDA crates need `libcuda` and `libnvrtc` on the
 library path, e.g. `LIBRARY_PATH=/usr/local/cuda-12.6/lib64`.
 
-`max/matmul_maxport.rs` is a port of code from [modular/modular](https://github.com/modular/modular); its terms apply.
+`max/matmul_maxport.rs` is a modified Rust port of code from [modular/modular](https://github.com/modular/modular),
+Copyright (c) 2026 Modular Inc., under Apache 2.0 with LLVM Exceptions (`max/LICENSE-APACHE-LLVM`).

@@ -1,5 +1,7 @@
-// Port of the CPU matmul in Modular's MAX kernels (github.com/modular/modular, commit 2bd626c, linalg/matmul/cpu).
-// See the upstream LICENSE for the terms that apply to the original.
+// Ported to Rust from the CPU matmul in Modular's MAX kernels (github.com/modular/modular, commit 2bd626c,
+// max/kernels/src/linalg/matmul/cpu). This file is a modified version, not the original.
+// Copyright (c) 2026, Modular Inc. All rights reserved.
+// Licensed under the Apache License v2.0 with LLVM Exceptions (see LICENSE-APACHE-LLVM in this folder).
 // Rust port of MAX's CPU matmul (linalg/matmul/cpu): Goto-style tiling, packed B,
 // register-blocked AVX2/FMA microkernel (4 rows x 3 vectors of f64), single thread.
 // Tuning constants are MAX's values for AVX2 (no AVX-512) and f64.
