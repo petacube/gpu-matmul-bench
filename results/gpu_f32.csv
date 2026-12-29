@@ -1,0 +1,6 @@
+implementation,1024,2048,4096,8192
+cuBLAS,2355,2615,1432,1199
+JAX,1559,1943,2386,2016
+"Register-blocked, cubecl",1250,1435,1525,1538
+"Register-blocked, CUDA C unrolled",1095,1497,1570,1598
+"Register-blocked, Rust-CUDA",798,1161,1214,1208

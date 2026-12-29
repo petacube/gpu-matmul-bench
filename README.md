@@ -4,6 +4,11 @@
 
 ## GPU, f32, GFLOP/s
 
+![Dense GPU f32 GFLOP/s against n](figures/gpu_f32_vs_n.png)
+
+The graph is drawn from `results/gpu_f32.csv` (the table below without the MAX, tiled and naive rows) by
+`python python/plot.py`.
+
 | Kernel | 1024 | 2048 | 4096 | 8192 |
 |---|---|---|---|---|
 | cuBLAS (cudarc) | 2355 | 2615 | 1432 | 1199 |
